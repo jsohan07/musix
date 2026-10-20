@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Musix</string>
+    <string name="scan_music">Scan Device</string>
+    <string name="permission_required_title">Storage Permission Required</string>
+    <string name="permission_required_desc">Musix needs access to your audio files to discover and play your local music collection.</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="no_songs_found">No music files found</string>
+    <string name="no_songs_desc">Add MP3 files to your device storage and tap refresh to scan.</string>
+    <string name="search_placeholder">Search songs, artists, albums…</string>
+    <string name="unknown_title">Unknown Title</string>
+    <string name="unknown_artist">Unknown Artist</string>
+    <string name="unknown_album">Unknown Album</string>
+</resources>
