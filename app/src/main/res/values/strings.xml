@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Musix</string>
-    <string name="privacy_policy_url" translatable="false"></string>
-    <string name="update_check_url" translatable="false"></string>
+    <string name="privacy_policy_url" translatable="false">https://jsohan07.github.io/musix/privacy-policy.html</string>
+    <string name="update_check_url" translatable="false">https://jsohan07.github.io/musix/version.json</string>
     <string name="scan_music">Scan Device</string>
     <string name="permission_required_title">Audio Permission Required</string>
     <string name="permission_required_desc">Musix needs access to your local audio files to discover and play your collection offline.</string>

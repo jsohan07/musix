@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Musix — Local Audio &amp; Books</title>
+  <style>
+    :root {
+      --bg: #F5F9FE;
+      --card: #FFFFFF;
+      --border: #DCE7F5;
+      --primary: #1572CD;
+      --primary-hover: #0255BE;
+      --pill-bg: #E0F1FD;
+      --text: #0B172A;
+      --muted: #546881;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #08111E;
+        --card: #101D2F;
+        --border: #223654;
+        --primary: #69AFE1;
+        --primary-hover: #2094E2;
+        --pill-bg: #0F3562;
+        --text: #EFF6FC;
+        --muted: #8FA7C4;
+      }
+    }
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--pill-bg);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      color: var(--text);
+    }
+    p {
+      color: var(--muted);
+      margin-top: 0;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 16px 0 24px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a.btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      a.btn {
+        color: #08111E;
+      }
+    }
+    a.btn-secondary {
+      background: var(--pill-bg);
+      color: var(--primary);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">com.sohanjangir.musix</span>
+    <h1>Musix: Local Audio &amp; Books</h1>
+    <p>
+      An Android music and public-domain audiobook player built with Jetpack Compose and AndroidX Media3.
+    </p>
+    <ul>
+      <li><strong>Local Music &amp; Audiobooks:</strong> Auto-refreshes local audio files with resume bookmarks, playlists, variable playback speed (0.25x–2.50x), and a sleep timer.</li>
+      <li><strong>Free Public-Domain Books:</strong> Browse, search, stream, or download DRM-free audiobooks from LibriVox &amp; Internet Archive.</li>
+      <li><strong>Private by Design:</strong> Zero ads, zero analytics, and zero user accounts.</li>
+    </ul>
+    <div class="actions">
+      <a class="btn" href="./privacy-policy.html">Privacy Policy</a>
+      <a class="btn btn-secondary" href="./version.json">Release Manifest</a>
+    </div>
+  </main>
+</body>
+</html>
