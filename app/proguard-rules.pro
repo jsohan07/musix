@@ -14,3 +14,8 @@
 # Keep line numbers & source file for Play Console stack trace deobfuscation
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Fix lifecycle-runtime-compose 2.8.x + Compose 1.6.x R8 reflection lookup for LocalLifecycleOwner
+-keep public class androidx.compose.ui.platform.AndroidCompositionLocals_androidKt {
+    public static androidx.compose.runtime.ProvidableCompositionLocal getLocalLifecycleOwner();
+}
