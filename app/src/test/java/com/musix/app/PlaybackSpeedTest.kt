@@ -23,13 +23,16 @@ class PlaybackSpeedTest {
     }
 
     @Test
-    fun formatSpeedLabel_formatsCorrectly() {
+    fun formatSpeedLabel_formatsCorrectlyWithoutFloatJitter() {
         assertThat(formatSpeedLabel(1.0f)).isEqualTo("1x")
         assertThat(formatSpeedLabel(2.0f)).isEqualTo("2x")
         assertThat(formatSpeedLabel(1.25f)).isEqualTo("1.25x")
         assertThat(formatSpeedLabel(0.75f)).isEqualTo("0.75x")
         assertThat(formatSpeedLabel(1.5f)).isEqualTo("1.5x")
         assertThat(formatSpeedLabel(0.5f)).isEqualTo("0.5x")
+        assertThat(formatSpeedLabel(0.25f)).isEqualTo("0.25x")
+        assertThat(formatSpeedLabel(2.5f)).isEqualTo("2.5x")
+        assertThat(formatSpeedLabel(1.1500001f)).isEqualTo("1.15x")
     }
 
     @Test

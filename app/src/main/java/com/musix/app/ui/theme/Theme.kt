@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -24,27 +23,47 @@ object MusixTheme {
 }
 
 private val LightColorScheme = lightColorScheme(
-    primary = LightMusixColors.accent,
-    secondary = LightMusixColors.secondaryText,
-    tertiary = MusixAccentGreen,
-    background = LightMusixColors.background,
-    surface = LightMusixColors.card,
-    onPrimary = LightMusixColors.primaryText,
-    onSecondary = LightMusixColors.primaryText,
-    onBackground = LightMusixColors.primaryText,
-    onSurface = LightMusixColors.primaryText
+    primary = IconCobaltBlue,
+    onPrimary = PureWhite,
+    primaryContainer = LightActivePill,
+    onPrimaryContainer = IconSapphireBlue,
+    secondary = IconSapphireBlue,
+    onSecondary = PureWhite,
+    secondaryContainer = LightActivePill,
+    onSecondaryContainer = IconSapphireBlue,
+    tertiary = IconCeruleanBlue,
+    onTertiary = PureWhite,
+    tertiaryContainer = LightNestedSurface,
+    onTertiaryContainer = LightPrimaryText,
+    background = LightCanvas,
+    onBackground = LightPrimaryText,
+    surface = PureWhite,
+    onSurface = LightPrimaryText,
+    surfaceVariant = PureWhite,
+    onSurfaceVariant = LightSecondaryText,
+    outline = LightIceBorder
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkMusixColors.accent,
-    secondary = DarkMusixColors.secondaryText,
-    tertiary = MusixAccentGreen,
-    background = DarkMusixColors.background,
-    surface = DarkMusixColors.card,
-    onPrimary = DarkMusixColors.primaryText,
-    onSecondary = DarkMusixColors.primaryText,
-    onBackground = DarkMusixColors.primaryText,
-    onSurface = DarkMusixColors.primaryText
+    primary = IconGlowBlue,
+    onPrimary = DarkCanvas,
+    primaryContainer = DarkActivePill,
+    onPrimaryContainer = DarkActivePillText,
+    secondary = DarkActivePillText,
+    onSecondary = DarkCanvas,
+    secondaryContainer = DarkActivePill,
+    onSecondaryContainer = DarkActivePillText,
+    tertiary = IconCeruleanBlue,
+    onTertiary = DarkCanvas,
+    tertiaryContainer = DarkNestedSurface,
+    onTertiaryContainer = DarkPrimaryText,
+    background = DarkCanvas,
+    onBackground = DarkPrimaryText,
+    surface = DarkCard,
+    onSurface = DarkPrimaryText,
+    surfaceVariant = DarkCard,
+    onSurfaceVariant = DarkSecondaryText,
+    outline = DarkBorder
 )
 
 @Composable
@@ -58,9 +77,7 @@ fun MusixTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = musixColors.background.toArgb()
-            window.navigationBarColor = musixColors.background.toArgb()
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = !darkTheme
             insetsController.isAppearanceLightNavigationBars = !darkTheme

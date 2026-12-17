@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Musix</title>
+  <style>
+    :root {
+      --bg: #F5F9FE;
+      --card: #FFFFFF;
+      --border: #DCE7F5;
+      --primary: #1572CD;
+      --text: #0B172A;
+      --muted: #546881;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #08111E;
+        --card: #101D2F;
+        --border: #223654;
+        --primary: #69AFE1;
+        --text: #EFF6FC;
+        --muted: #8FA7C4;
+      }
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; color: var(--primary); }
+    h2 { margin-top: 1.5rem; font-size: 1.1rem; }
+    p, li { color: var(--text); }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 1.25rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy for Musix</h1>
+    <p class="meta">
+      <strong>Package:</strong> <code>com.sohanjangir.musix</code><br />
+      <strong>Effective Date:</strong> December 10, 2026<br />
+      <strong>Developer:</strong> Sohan Kumar Jangir<br />
+      <strong>Contact:</strong> sohankumarjangir2975@gmail.com
+    </p>
+
+    <h2>1. Overview</h2>
+    <p>
+      Musix is a local-first music and audiobook player with optional public-domain audiobook discovery.
+      Your privacy is fundamental to how the app works: <strong>Musix does not collect, track, sell, or share any personal data.</strong>
+    </p>
+
+    <h2>2. Zero Data Collection &amp; Local Storage</h2>
+    <ul>
+      <li>Musix contains <strong>no analytics SDKs, no crash tracking telemetry, no user accounts, and no advertising libraries</strong>.</li>
+      <li>All scanned audio metadata, playback resume bookmarks, playlists, downloaded audiobooks, and theme preferences remain strictly on your device in local application storage.</li>
+    </ul>
+
+    <h2>3. Permissions Used &amp; Why</h2>
+    <ul>
+      <li><strong>Local Audio Access (<code>READ_MEDIA_AUDIO</code> on Android 13+ / <code>READ_EXTERNAL_STORAGE</code> on Android 12 and below):</strong> Used exclusively to discover audio files stored locally on your device via Android's <code>MediaStore</code> API so you can browse and play them. Local audio files are never uploaded or shared.</li>
+      <li><strong>Network Access (<code>INTERNET</code>):</strong> Used strictly when you open <strong>Books</strong> to browse, stream, or download free public-domain audiobooks from <strong>LibriVox / Internet Archive (<code>archive.org</code>)</strong>, and when checking for app updates. Local music and downloaded books work completely offline.</li>
+      <li><strong>Foreground Media Playback (<code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>, <code>WAKE_LOCK</code>):</strong> Allows audio playback to continue reliably when the app is minimized or the screen is off.</li>
+      <li><strong>Playback Notifications (<code>POST_NOTIFICATIONS</code> on Android 13+):</strong> Optional permission used to display media playback controls in your system notification shade and lock screen. Playback continues to work inside the app even if notification permission is declined.</li>
+    </ul>
+
+    <h2>4. Data Backup</h2>
+    <p>
+      If Android system backup is enabled on your device, Android may back up your local Musix preferences
+      (bookmarks, playlists, and theme choice) to your personal Google account using Android's standard Auto Backup rules.
+    </p>
+
+    <h2>5. Changes to This Policy</h2>
+    <p>
+      If future versions introduce features that change data handling, this Privacy Policy will be updated alongside the app release.
+    </p>
+  </main>
+</body>
+</html>

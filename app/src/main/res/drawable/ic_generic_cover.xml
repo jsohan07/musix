@@ -1,0 +1,50 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <!-- Brand Gradient Cover Background -->
+    <path android:pathData="M0,0h240v240h-240z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="240"
+                android:endY="240"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="#2094E2"
+                    android:offset="0.0" />
+                <item
+                    android:color="#1572CD"
+                    android:offset="0.55" />
+                <item
+                    android:color="#0255BE"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Vinyl Disc Outer Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M120,38a82,82 0 1,0 0,164a82,82 0 1,0 0,-164z"
+        android:strokeAlpha="0.16"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2" />
+
+    <!-- Subtle Vinyl Disc Inner Ring -->
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M120,62a58,58 0 1,0 0,116a58,58 0 1,0 0,-116z"
+        android:strokeAlpha="0.24"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5" />
+
+    <!-- Crisp Beamed Music Note Emblem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M150,70 L102,80 C99.8,80.5 98,82.5 98,84.8 L98,138.6 C94.8,136.9 90.8,136.3 86.8,137.4 C79.1,139.5 74.4,146.7 76.4,153.6 C78.4,160.5 86.2,164.4 93.9,162.3 C100.8,160.4 105.4,154.4 105.4,148 L105.4,104.2 L144.6,95.8 L144.6,129.6 C141.4,127.9 137.4,127.3 133.4,128.4 C125.7,130.5 121,137.7 123,144.6 C125,151.5 132.8,155.4 140.5,153.3 C147.4,151.4 152,145.4 152,139 L152,74.5 C152,71.6 151.5,69.7 150,70 Z" />
+</vector>

@@ -3,8 +3,10 @@ package com.musix.app.playback
 import android.content.ComponentName
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -35,7 +37,8 @@ data class PlaybackUiState(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val playbackSpeed: Float = 1.0f,
     val currentPlaylist: List<Song> = emptyList(),
-    val savedTrackPositions: Map<Long, Long> = emptyMap()
+    val savedTrackPositions: Map<Long, Long> = emptyMap(),
+    val playbackError: String? = null
 )
 
 /**
@@ -60,12 +63,14 @@ class MusicControllerManager(
     val uiState: StateFlow<PlaybackUiState> = _uiState.asStateFlow()
 
     private var progressTrackingJob: Job? = null
+    private var lastPersistedTimeMs = 0L
     private var playlistSongsMap = mutableMapOf<String, Song>()
 
     init {
         initializeController()
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun initializeController() {
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, sessionToken).buildAsync()
@@ -88,7 +93,10 @@ class MusicControllerManager(
 
     private inner class PlayerListener : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _uiState.value = _uiState.value.copy(isPlaying = isPlaying)
+            _uiState.value = _uiState.value.copy(
+                isPlaying = isPlaying,
+                playbackError = if (isPlaying) null else _uiState.value.playbackError
+            )
             if (isPlaying) {
                 startProgressTracker()
             } else {
@@ -147,6 +155,27 @@ class MusicControllerManager(
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
             _uiState.value = _uiState.value.copy(playbackSpeed = playbackParameters.speed)
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+            stopProgressTracker()
+            val message = when (error.errorCode) {
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                    "Network error while streaming audio. Check your connection or download chapters for offline playback."
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                    "Audio file could not be loaded (unavailable or removed)."
+                PlaybackException.ERROR_CODE_DECODING_FAILED,
+                PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ->
+                    "This audio format is not supported on this device."
+                else -> "Playback interrupted. Tap Play to retry."
+            }
+            _uiState.value = _uiState.value.copy(
+                isPlaying = false,
+                isBuffering = false,
+                playbackError = message
+            )
+        }
     }
 
     private fun syncStateWithController() {
@@ -188,12 +217,16 @@ class MusicControllerManager(
                         currentPositionMs = pos,
                         totalDurationMs = if (dur > 0L) dur else _uiState.value.totalDurationMs
                     )
-                    _uiState.value.currentSong?.id?.let { songId ->
-                        if (dur > 0L && pos < dur - 3000L) {
-                            preferences.saveTrackPosition(songId, pos)
-                            preferences.saveLastPlayedTrack(songId, pos)
-                        } else if (dur > 0L && pos >= dur - 3000L) {
-                            preferences.clearTrackPosition(songId)
+                    val now = System.currentTimeMillis()
+                    if (now - lastPersistedTimeMs >= 2000L) {
+                        lastPersistedTimeMs = now
+                        _uiState.value.currentSong?.id?.let { songId ->
+                            if (dur > 0L && pos < dur - 3000L) {
+                                preferences.saveTrackPosition(songId, pos)
+                                preferences.saveLastPlayedTrack(songId, pos)
+                            } else if (dur > 0L && pos >= dur - 3000L) {
+                                preferences.clearTrackPosition(songId)
+                            }
                         }
                     }
                 }
@@ -234,7 +267,8 @@ class MusicControllerManager(
             totalDurationMs = song.duration,
             currentPositionMs = startPositionMs,
             isPlaying = true,
-            savedTrackPositions = preferences.getAllSavedPositions()
+            savedTrackPositions = preferences.getAllSavedPositions(),
+            playbackError = null
         )
         startProgressTracker()
     }
@@ -244,6 +278,7 @@ class MusicControllerManager(
         if (player.isPlaying) {
             player.pause()
         } else {
+            _uiState.value = _uiState.value.copy(playbackError = null)
             if (player.playbackState == Player.STATE_IDLE || player.mediaItemCount == 0) {
                 val song = _uiState.value.currentSong
                 if (song != null) {
@@ -254,6 +289,10 @@ class MusicControllerManager(
             }
             player.play()
         }
+    }
+
+    fun dismissPlaybackError() {
+        _uiState.value = _uiState.value.copy(playbackError = null)
     }
 
     fun seekTo(positionMs: Long) {
@@ -341,9 +380,9 @@ class MusicControllerManager(
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        val player = controller ?: return
-        player.setPlaybackSpeed(speed)
-        _uiState.value = _uiState.value.copy(playbackSpeed = speed)
+        val clamped = speed.coerceIn(0.25f, 2.50f)
+        controller?.setPlaybackSpeed(clamped)
+        _uiState.value = _uiState.value.copy(playbackSpeed = clamped)
     }
 
     fun restoreLastPlayed(song: Song, positionMs: Long) {

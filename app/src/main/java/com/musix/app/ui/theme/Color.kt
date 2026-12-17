@@ -3,68 +3,126 @@ package com.musix.app.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Default Material3 scaffolding colors
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Core App Icon Palette (from ic_launcher_background.xml & ic_musix_logo.png)
+val IconCeruleanBlue = Color(0xFF2094E2)    // Icon Top Gradient
+val IconCobaltBlue = Color(0xFF1572CD)      // Icon Center Gradient
+val IconSapphireBlue = Color(0xFF0255BE)    // Icon Bottom Gradient
+val IconGlowBlue = Color(0xFF69AFE1)        // Icon Center Glow Highlight
 
-// Accent Utilities
-val MusixAccentGreen = Color(0xFF10B981)
-val MusixAccentPink = Color(0xFFE53935)
+// Light Mode Derived Palette
+val LightCanvas = Color(0xFFF5F9FE)         // Cool porcelain off-white background
+val PureWhite = Color(0xFFFFFFFF)           // Card & search bar surface
+val LightNestedSurface = Color(0xFFEFF5FC)  // Soft mist fill for inactive pills & recessed boxes
+val LightIceBorder = Color(0xFFDCE7F5)      // Subtle cool border & divider
+val LightActivePill = Color(0xFFE0F1FD)     // Soft cerulean tint for active pills
+val LightPrimaryText = Color(0xFF0B172A)    // Deep sapphire-navy primary text
+val LightSecondaryText = Color(0xFF546881)  // Muted cool slate-blue secondary text
+
+// Dark Mode Derived Palette
+val DarkCanvas = Color(0xFF08111E)          // Deep midnight sapphire background
+val DarkCard = Color(0xFF101D2F)            // Elevated sapphire-slate card surface
+val DarkNestedSurface = Color(0xFF182942)   // Recessed container & inactive pill
+val DarkBorder = Color(0xFF223654)          // Subtle navy border & track
+val DarkActivePill = Color(0xFF0F3562)      // Rich sapphire active pill background
+val DarkActivePillText = Color(0xFF95C9F0)  // Luminous sky text/icons on active pill
+val DarkPrimaryText = Color(0xFFEFF6FC)     // Crisp ice-white primary text
+val DarkSecondaryText = Color(0xFF8FA7C4)   // Muted steel-blue secondary text
 
 /**
- * Semantic theme tokens for Musix supporting both Light and Dark themes.
+ * Semantic theme tokens for Musix derived directly from the app icon's blue palette.
  */
 @Immutable
 data class MusixColors(
     val background: Color,
     val card: Color,
     val surface: Color,
+    val surfaceVariant: Color,
+    val nestedSurface: Color,
+    val miniPlayerFill: Color,
+    val border: Color,
     val primaryText: Color,
     val secondaryText: Color,
     val mutedText: Color,
-    val border: Color,
     val accent: Color,
+    val onAccent: Color,
+    val primaryContainer: Color,
+    val onPrimaryContainer: Color,
+    val secondary: Color,
+    val onSecondary: Color,
+    val secondaryContainer: Color,
+    val onSecondaryContainer: Color,
+    val tertiary: Color,
+    val tertiaryContainer: Color,
+    val onTertiaryContainer: Color,
     val accentGradientStart: Color,
     val accentGradientEnd: Color,
-    val progressFilled: Color,
     val progressTrack: Color,
+    val progressFilled: Color,
+    val progressFilledDragging: Color,
+    val activeModePill: Color,
     val isDark: Boolean
 )
 
-// Light Mode Palette (User Specified)
-val LightMusixColors = MusixColors(
-    background = Color(0xFFF7F7F7),       // Soft Pearl White
-    card = Color(0xFFFFFFFF),             // Pure White surface
-    surface = Color(0xFFEFEFF2),          // Recessed surface for search bar & unselected chips
-    primaryText = Color(0xFF191919),      // Deep Charcoal Black
-    secondaryText = Color(0xFF6A6A6A),    // Mid-Tone Slate Gray
-    mutedText = Color(0xFF8E8E93),        // Muted Caption Gray
-    border = Color(0xFFEAEAEA),           // Light Gray divider
-    accent = Color(0xFFF18701),           // Warm Amber Orange
-    accentGradientStart = Color(0xFFF18701),
-    accentGradientEnd = Color(0xFFE57C00),
-    progressFilled = Color(0xFFF18701),
-    progressTrack = Color(0xFFEAEAEA),
-    isDark = false
+// Dark Mode Palette
+val DarkMusixColors = MusixColors(
+    background = DarkCanvas,
+    card = DarkCard,
+    surface = DarkCard,
+    surfaceVariant = DarkCard,
+    nestedSurface = DarkNestedSurface,
+    miniPlayerFill = DarkCard,
+    border = DarkBorder,
+    primaryText = DarkPrimaryText,
+    secondaryText = DarkSecondaryText,
+    mutedText = DarkSecondaryText,
+    accent = IconGlowBlue,
+    onAccent = DarkCanvas,
+    primaryContainer = DarkCard,
+    onPrimaryContainer = DarkPrimaryText,
+    secondary = DarkActivePillText,
+    onSecondary = DarkCanvas,
+    secondaryContainer = DarkActivePill,
+    onSecondaryContainer = DarkActivePillText,
+    tertiary = DarkSecondaryText,
+    tertiaryContainer = DarkNestedSurface,
+    onTertiaryContainer = DarkPrimaryText,
+    accentGradientStart = IconGlowBlue,
+    accentGradientEnd = IconCeruleanBlue,
+    progressTrack = DarkBorder,
+    progressFilled = IconGlowBlue,
+    progressFilledDragging = DarkActivePillText,
+    activeModePill = DarkActivePill,
+    isDark = true
 )
 
-// Dark Mode Palette (User Specified)
-val DarkMusixColors = MusixColors(
-    background = Color(0xFF121212),       // App Background
-    card = Color(0xFF232329),             // Player Card / Nav Bars
-    surface = Color(0xFF1B1B20),          // Inputs & chips
-    primaryText = Color(0xFFFFFFFF),      // Song Titles & Headings
-    secondaryText = Color(0xFF9A9A9A),    // Artist / Author Name
-    mutedText = Color(0xFF6E6E73),        // Subdued Gray
-    border = Color(0xFF3E3E42),           // Progress Bar (Track) / Divider
-    accent = Color(0xFFFFA000),           // Play / Pause Button & Filled Track
-    accentGradientStart = Color(0xFFFFA000),
-    accentGradientEnd = Color(0xFFFF8F00),
-    progressFilled = Color(0xFFFFA000),
-    progressTrack = Color(0xFF3E3E42),
-    isDark = true
+// Light Mode Palette
+val LightMusixColors = MusixColors(
+    background = LightCanvas,
+    card = PureWhite,
+    surface = PureWhite,
+    surfaceVariant = PureWhite,
+    nestedSurface = LightNestedSurface,
+    miniPlayerFill = PureWhite,
+    border = LightIceBorder,
+    primaryText = LightPrimaryText,
+    secondaryText = LightSecondaryText,
+    mutedText = LightSecondaryText,
+    accent = IconCobaltBlue,
+    onAccent = PureWhite,
+    primaryContainer = PureWhite,
+    onPrimaryContainer = LightPrimaryText,
+    secondary = IconSapphireBlue,
+    onSecondary = PureWhite,
+    secondaryContainer = LightActivePill,
+    onSecondaryContainer = IconSapphireBlue,
+    tertiary = LightSecondaryText,
+    tertiaryContainer = LightNestedSurface,
+    onTertiaryContainer = LightPrimaryText,
+    accentGradientStart = IconCeruleanBlue,
+    accentGradientEnd = IconSapphireBlue,
+    progressTrack = LightIceBorder,
+    progressFilled = IconCobaltBlue,
+    progressFilledDragging = IconSapphireBlue,
+    activeModePill = LightActivePill,
+    isDark = false
 )

@@ -7,7 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -38,9 +40,8 @@ class SleepTimerTest {
     }
 
     @Test
-    fun sleepTimer_startTimer_setsInitialStateAndDecrements() = runTest {
+    fun sleepTimer_startTimer_setsInitialStateAndPreservesAddMinutesAcrossTicks() = runTest(testDispatcher) {
         val testScope = TestScope(testDispatcher)
-
         val manager = SleepTimerManager(testScope) { }
 
         manager.startTimer(15) // 15 mins = 900 seconds
@@ -48,8 +49,18 @@ class SleepTimerTest {
         assertThat(manager.timerState.value.remainingSeconds).isEqualTo(900L)
         assertThat(manager.timerState.value.isEndOfTrack).isFalse()
 
+        testScope.runCurrent()
+        testScope.advanceTimeBy(1000L)
+        testScope.runCurrent()
+        assertThat(manager.timerState.value.remainingSeconds).isEqualTo(899L)
+
+        // Adding 5 minutes must persist across subsequent countdown ticks
         manager.addMinutes(5)
-        assertThat(manager.timerState.value.remainingSeconds).isEqualTo(1200L)
+        assertThat(manager.timerState.value.remainingSeconds).isEqualTo(1199L)
+
+        testScope.advanceTimeBy(1000L)
+        testScope.runCurrent()
+        assertThat(manager.timerState.value.remainingSeconds).isEqualTo(1198L)
 
         manager.stopTimer()
         assertThat(manager.timerState.value.isActive).isFalse()

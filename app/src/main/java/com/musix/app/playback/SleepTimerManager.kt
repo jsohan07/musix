@@ -7,8 +7,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 data class SleepTimerState(
     val isActive: Boolean = false,
@@ -16,6 +18,10 @@ data class SleepTimerState(
     val isEndOfTrack: Boolean = false
 )
 
+/**
+ * Coordinates sleep timer countdowns and end-of-track auto-pause triggers
+ * independently of playback speed changes.
+ */
 class SleepTimerManager(
     private val coroutineScope: CoroutineScope,
     private val onTimerExpired: () -> Unit
@@ -23,11 +29,17 @@ class SleepTimerManager(
     private val _timerState = MutableStateFlow(SleepTimerState())
     val timerState: StateFlow<SleepTimerState> = _timerState.asStateFlow()
 
+    private val remainingSecondsAtomic = AtomicLong(0L)
     private var countdownJob: Job? = null
 
     fun startTimer(minutes: Int) {
+        if (minutes <= 0) {
+            stopTimer()
+            return
+        }
         stopTimer()
         val totalSeconds = minutes * 60L
+        remainingSecondsAtomic.set(totalSeconds)
         _timerState.value = SleepTimerState(
             isActive = true,
             remainingSeconds = totalSeconds,
@@ -35,15 +47,24 @@ class SleepTimerManager(
         )
 
         countdownJob = coroutineScope.launch(Dispatchers.Main) {
-            var remaining = totalSeconds
-            while (isActive && remaining > 0) {
+            while (isActive) {
+                val current = remainingSecondsAtomic.get()
+                if (current <= 0L) break
                 delay(1000L)
-                remaining--
-                _timerState.value = _timerState.value.copy(remainingSeconds = remaining)
-            }
-            if (isActive && remaining <= 0) {
-                _timerState.value = SleepTimerState()
-                onTimerExpired()
+                if (!isActive) break
+                val next = remainingSecondsAtomic.decrementAndGet().coerceAtLeast(0L)
+                _timerState.update { state ->
+                    if (state.isActive && !state.isEndOfTrack) {
+                        state.copy(remainingSeconds = next)
+                    } else {
+                        state
+                    }
+                }
+                if (next <= 0L) {
+                    _timerState.value = SleepTimerState()
+                    onTimerExpired()
+                    break
+                }
             }
         }
     }
@@ -65,14 +86,17 @@ class SleepTimerManager(
     }
 
     fun addMinutes(minutes: Int) {
-        val current = _timerState.value.remainingSeconds
-        val updated = current + minutes * 60L
-        _timerState.value = _timerState.value.copy(remainingSeconds = updated)
+        if (minutes <= 0) return
+        val currentState = _timerState.value
+        if (!currentState.isActive || currentState.isEndOfTrack) return
+        val updated = remainingSecondsAtomic.addAndGet(minutes * 60L)
+        _timerState.update { it.copy(remainingSeconds = updated) }
     }
 
     fun stopTimer() {
         countdownJob?.cancel()
         countdownJob = null
+        remainingSecondsAtomic.set(0L)
         _timerState.value = SleepTimerState()
     }
 }
