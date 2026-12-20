@@ -21,6 +21,7 @@
     );
 
   const CATEGORIES = ["Popular", "Downloaded", "Fiction", "Mystery", "Science Fiction", "Philosophy", "History", "Poetry"];
+  const MUSIC_CATEGORIES = ["Trending", "Bollywood", "Hindi", "Punjabi", "Indian Radio", "Lo-Fi", "Pop", "Electronic", "Hip-Hop", "Chill"];
   const SPEED_STEPS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
 
   const STORAGE = {
@@ -243,6 +244,13 @@
       isLoadingChapters: false,
       chaptersError: null,
       downloadError: null
+    },
+    music: {
+      tracks: [],
+      searchQuery: "",
+      category: "Trending",
+      isLoading: false,
+      error: null
     }
   };
 
@@ -292,6 +300,7 @@
     dragGrip: $("dragGrip"),
     tabTracks: $("tabTracks"),
     tabPlaylists: $("tabPlaylists"),
+    tabMusic: $("tabMusic"),
     tabBooks: $("tabBooks"),
     tracksView: $("tracksView"),
     tracksEmpty: $("tracksEmpty"),
@@ -302,6 +311,18 @@
     emptyNewPlaylistBtn: $("emptyNewPlaylistBtn"),
     playlistsEmpty: $("playlistsEmpty"),
     playlistsList: $("playlistsList"),
+    musicView: $("musicView"),
+    musicCategories: $("musicCategories"),
+    musicBanner: $("musicBanner"),
+    musicBannerText: $("musicBannerText"),
+    musicRetryBtn: $("musicRetryBtn"),
+    musicDismissBtn: $("musicDismissBtn"),
+    musicLoading: $("musicLoading"),
+    musicErrorBox: $("musicErrorBox"),
+    musicErrorMsg: $("musicErrorMsg"),
+    musicErrorRetryBtn: $("musicErrorRetryBtn"),
+    musicEmptyBox: $("musicEmptyBox"),
+    musicList: $("musicList"),
     booksView: $("booksView"),
     booksCategories: $("booksCategories"),
     booksBanner: $("booksBanner"),
@@ -378,6 +399,7 @@
 
   function persistPosition(songId, posMs, durMs) {
     if (!songId || !Number.isFinite(posMs)) return;
+    if (state.currentSong && state.currentSong.id === songId && state.currentSong.isLiveStream) return;
     if (durMs > 0 && posMs >= durMs - 3000) {
       delete state.savedPositions[songId];
     } else if (posMs > 3000) {
@@ -412,6 +434,9 @@
       if (offline && offline.blob) {
         return { url: URL.createObjectURL(offline.blob), isObjectUrl: true };
       }
+      return { url: song.streamUrl, isObjectUrl: false };
+    }
+    if (song.isRemoteStream) {
       return { url: song.streamUrl, isObjectUrl: false };
     }
     const local = await idbGet("localTracks", song.id);
@@ -641,7 +666,9 @@
     state.isBuffering = false;
     state.playbackError = state.currentSong && state.currentSong.isBookChapter
       ? "Network error while streaming audio. Check your connection or download chapters offline."
-      : "Could not play this audio file.";
+      : state.currentSong && state.currentSong.isRemoteStream
+        ? "Unable to stream this track right now. Check your connection or try another song."
+        : "Could not play this audio file.";
     renderPlayer();
   });
 
@@ -772,6 +799,109 @@
     }));
     writeJsonStorage(STORAGE.PLAYLISTS, state.playlists);
     await loadLocalTracks();
+  }
+
+  // --- Live Music Feed (Audius & Indian Radio Browser) ---
+  async function fetchLiveMusic() {
+    state.music.isLoading = true;
+    state.music.error = null;
+    renderMusicView();
+
+    const category = state.music.category;
+    const query = state.music.searchQuery.trim();
+
+    try {
+      if (category === "Indian Radio") {
+        let url =
+          "https://de1.api.radio-browser.info/json/stations/search?countrycode=IN&hidebroken=true&order=votes&reverse=true&limit=40";
+        if (query) {
+          url += `&name=${encodeURIComponent(query)}`;
+        }
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const stations = await res.json();
+        const playableCodecs = new Set(["MP3", "AAC", "AAC+", "OGG"]);
+
+        state.music.tracks = (stations || [])
+          .filter((s) => {
+            const stream = String(s.url_resolved || "");
+            const codec = String(s.codec || "").toUpperCase();
+            return stream.startsWith("https://") && playableCodecs.has(codec);
+          })
+          .map((s) => ({
+            id: `radio_${s.stationuuid}`,
+            title: (s.name || "Indian Radio").trim(),
+            artist: s.tags ? s.tags.split(",").slice(0, 3).join(" • ") : "Indian Live Radio",
+            album: `${String(s.codec || "MP3").toUpperCase()} • Live`,
+            durationMs: 0,
+            coverUrl: s.favicon && String(s.favicon).startsWith("https://") ? s.favicon : null,
+            streamUrl: s.url_resolved,
+            isRemoteStream: true,
+            isLiveStream: true,
+            playCount: Number(s.clickcount || 0),
+            genre: "Indian Radio"
+          }));
+      } else {
+        const searchMap = {
+          Bollywood: "bollywood",
+          Hindi: "hindi",
+          Punjabi: "punjabi",
+          "Lo-Fi": "lofi"
+        };
+        const genreMap = {
+          Pop: "Pop",
+          Electronic: "Electronic",
+          "Hip-Hop": "Hip-Hop/Rap",
+          Chill: "Chill"
+        };
+
+        let url;
+        if (query) {
+          const combined = searchMap[category] && !query.toLowerCase().includes(searchMap[category])
+            ? `${searchMap[category]} ${query}`
+            : query;
+          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(combined)}&app_name=Musix&limit=25`;
+        } else if (searchMap[category]) {
+          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(searchMap[category])}&app_name=Musix&limit=25`;
+        } else if (genreMap[category]) {
+          url = `https://api.audius.co/v1/tracks/trending?genre=${encodeURIComponent(genreMap[category])}&app_name=Musix&limit=25`;
+        } else {
+          url = "https://api.audius.co/v1/tracks/trending?app_name=Musix&limit=25";
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const body = await res.json();
+        const items = body.data || [];
+
+        state.music.tracks = items
+          .filter((t) => t && t.id && t.is_streamable !== false)
+          .map((t) => {
+            const art = t.artwork || {};
+            return {
+              id: `audius_${t.id}`,
+              title: t.title || "Untitled Track",
+              artist: (t.user && t.user.name) || "Independent Artist",
+              album: t.genre || "Live Music",
+              durationMs: Number(t.duration || 0) * 1000,
+              coverUrl: art["480x480"] || art["150x150"] || null,
+              streamUrl: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=Musix`,
+              isRemoteStream: true,
+              isLiveStream: false,
+              playCount: Number(t.play_count || 0),
+              genre: t.genre || category
+            };
+          });
+      }
+      state.music.isLoading = false;
+      state.music.error = null;
+    } catch {
+      state.music.isLoading = false;
+      state.music.error = navigator.onLine
+        ? "Unable to load live songs right now. Please try again."
+        : "You appear to be offline. Connect to the internet to stream live music.";
+    }
+    renderMusicView();
   }
 
   // --- LibriVox / Internet Archive Books ---
@@ -982,11 +1112,24 @@
   function renderHeaderCount() {
     const n = state.tracks.length;
     els.songCountLabel.textContent = n === 1 ? "1 song" : `${n} songs`;
-    els.tabTracks.textContent = `Tracks (${n})`;
-    els.tabPlaylists.textContent = `Playlists (${state.playlists.length})`;
+    els.tabTracks.textContent = n > 0 ? `Tracks (${n})` : "Tracks";
+    els.tabPlaylists.textContent = state.playlists.length > 0 ? `Playlists (${state.playlists.length})` : "Playlists";
   }
 
   function renderTimeUI() {
+    const isLive = Boolean(state.currentSong && state.currentSong.isLiveStream);
+    els.seekSlider.disabled = isLive;
+
+    if (isLive) {
+      const posMs = audio.currentTime ? Math.round(audio.currentTime * 1000) : 0;
+      els.seekSlider.max = "100";
+      els.seekSlider.value = "100";
+      els.elapsedLabel.textContent = formatDuration(posMs);
+      els.remainingLabel.className = "speed-active";
+      els.remainingLabel.textContent = "LIVE";
+      return;
+    }
+
     const posMs = state.isSeeking
       ? Number(els.seekSlider.value)
       : (audio.currentTime ? Math.round(audio.currentTime * 1000) : (state.currentSong ? state.savedPositions[state.currentSong.id] || 0 : 0));
@@ -1058,20 +1201,87 @@
   function renderActiveView() {
     els.tabTracks.classList.toggle("active", state.activeTab === "tracks");
     els.tabPlaylists.classList.toggle("active", state.activeTab === "playlists");
+    els.tabMusic.classList.toggle("active", state.activeTab === "music");
     els.tabBooks.classList.toggle("active", state.activeTab === "books");
 
     els.tracksView.classList.toggle("hidden", state.activeTab !== "tracks");
     els.playlistsView.classList.toggle("hidden", state.activeTab !== "playlists");
+    els.musicView.classList.toggle("hidden", state.activeTab !== "music");
     els.booksView.classList.toggle("hidden", state.activeTab !== "books");
 
-    els.searchInput.placeholder =
-      state.activeTab === "books"
-        ? "Search free audiobooks, authors…"
-        : "Search tracks, artists, albums…";
+    if (state.activeTab === "books") {
+      els.searchInput.placeholder = "Search free audiobooks, authors…";
+    } else if (state.activeTab === "music") {
+      els.searchInput.placeholder = "Search live songs, artists, Hindi, Punjabi…";
+    } else {
+      els.searchInput.placeholder = "Search tracks, artists, albums…";
+    }
 
     if (state.activeTab === "tracks") renderTracksView();
     else if (state.activeTab === "playlists") renderPlaylistsView();
+    else if (state.activeTab === "music") renderMusicView();
     else renderBooksView();
+  }
+
+  function renderMusicView() {
+    els.musicCategories.innerHTML = "";
+    MUSIC_CATEGORIES.forEach((cat) => {
+      const btn = document.createElement("button");
+      btn.className = `chip${state.music.category === cat ? " active" : ""}`;
+      btn.textContent = cat;
+      btn.addEventListener("click", () => {
+        state.music.category = cat;
+        fetchLiveMusic();
+      });
+      els.musicCategories.appendChild(btn);
+    });
+
+    const tracks = state.music.tracks;
+    els.musicBanner.classList.toggle("hidden", !(state.music.error && tracks.length > 0));
+    if (state.music.error && tracks.length > 0) {
+      els.musicBannerText.textContent = state.music.error;
+    }
+
+    els.musicLoading.classList.toggle("hidden", !(state.music.isLoading && tracks.length === 0));
+    els.musicErrorBox.classList.toggle("hidden", !(state.music.error && tracks.length === 0 && !state.music.isLoading));
+    if (state.music.error && tracks.length === 0) {
+      els.musicErrorMsg.textContent = state.music.error;
+    }
+
+    const isEmpty = !state.music.isLoading && !state.music.error && tracks.length === 0;
+    els.musicEmptyBox.classList.toggle("hidden", !isEmpty);
+
+    els.musicList.classList.toggle("hidden", tracks.length === 0);
+    if (!tracks.length) return;
+
+    els.musicList.innerHTML = "";
+    tracks.forEach((song) => {
+      const isCurrent = state.currentSong && state.currentSong.id === song.id;
+      const card = document.createElement("div");
+      card.className = `list-card${isCurrent ? " active" : ""}`;
+      card.innerHTML = `
+        <img class="cover-art small" alt="" />
+        <div class="list-card-meta">
+          <div class="list-card-title">${escapeHtml(song.title)}</div>
+          <div class="list-card-sub">
+            ${song.isLiveStream ? `<span class="pill-tag">LIVE</span>` : ""}
+            ${escapeHtml(song.artist)}${song.genre && !song.isLiveStream ? ` • ${escapeHtml(song.genre)}` : ""}
+          </div>
+        </div>
+        <span class="duration-label">${isCurrent && state.isPlaying ? "Playing" : (song.isLiveStream ? "Radio" : formatDuration(song.durationMs))}</span>
+      `;
+      setCoverImage(card.querySelector("img"), song.coverUrl);
+      card.addEventListener("click", () => playSong(song, tracks));
+      els.musicList.appendChild(card);
+    });
+
+    const attr = document.createElement("div");
+    attr.className = "attribution";
+    attr.textContent =
+      state.music.category === "Indian Radio"
+        ? "Live Indian radio streams via Radio Browser"
+        : "Free live music powered by Audius";
+    els.musicList.appendChild(attr);
   }
 
   function renderTracksView() {
@@ -1704,6 +1914,7 @@
   });
 
   let booksDebounceId = null;
+  let musicDebounceId = null;
   els.searchInput.addEventListener("input", (e) => {
     const val = e.target.value;
     els.clearSearchBtn.classList.toggle("hidden", !val);
@@ -1715,6 +1926,10 @@
       } else {
         renderBooksView();
       }
+    } else if (state.activeTab === "music") {
+      state.music.searchQuery = val;
+      clearTimeout(musicDebounceId);
+      musicDebounceId = setTimeout(fetchLiveMusic, 400);
     } else {
       state.searchQuery = val;
       renderActiveView();
@@ -1728,6 +1943,9 @@
     if (state.activeTab === "books") {
       state.explore.searchQuery = "";
       fetchExploreBooks();
+    } else if (state.activeTab === "music") {
+      state.music.searchQuery = "";
+      fetchLiveMusic();
     } else {
       state.searchQuery = "";
       renderActiveView();
@@ -1809,22 +2027,38 @@
 
   function switchTab(tab) {
     state.activeTab = tab;
-    state.isLibraryExpanded = tab === "books";
-    els.searchInput.value = tab === "books" ? state.explore.searchQuery : state.searchQuery;
+    state.isLibraryExpanded = tab === "books" || tab === "music";
+    if (tab === "books") {
+      els.searchInput.value = state.explore.searchQuery;
+    } else if (tab === "music") {
+      els.searchInput.value = state.music.searchQuery;
+    } else {
+      els.searchInput.value = state.searchQuery;
+    }
     els.clearSearchBtn.classList.toggle("hidden", !els.searchInput.value);
     renderPlayer();
     renderActiveView();
     if (tab === "books" && !state.explore.books.length && !state.explore.isLoading) {
       fetchExploreBooks();
+    } else if (tab === "music" && !state.music.tracks.length && !state.music.isLoading) {
+      fetchLiveMusic();
     }
   }
 
   els.tabTracks.addEventListener("click", () => switchTab("tracks"));
   els.tabPlaylists.addEventListener("click", () => switchTab("playlists"));
+  els.tabMusic.addEventListener("click", () => switchTab("music"));
   els.tabBooks.addEventListener("click", () => switchTab("books"));
 
   els.newPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());
   els.emptyNewPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());
+
+  els.musicRetryBtn.addEventListener("click", fetchLiveMusic);
+  els.musicErrorRetryBtn.addEventListener("click", fetchLiveMusic);
+  els.musicDismissBtn.addEventListener("click", () => {
+    state.music.error = null;
+    renderMusicView();
+  });
 
   els.booksRetryBtn.addEventListener("click", fetchExploreBooks);
   els.booksErrorRetryBtn.addEventListener("click", fetchExploreBooks);

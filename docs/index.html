@@ -132,8 +132,9 @@
     <div id="gripHeader" class="grip-wrap">
       <div id="dragGrip" class="drag-grip" title="Expand or collapse player"><span></span></div>
       <nav class="tab-switcher" aria-label="Library sections">
-        <button id="tabTracks" class="tab-btn active">Tracks (0)</button>
-        <button id="tabPlaylists" class="tab-btn">Playlists (0)</button>
+        <button id="tabTracks" class="tab-btn active">Tracks</button>
+        <button id="tabPlaylists" class="tab-btn">Playlists</button>
+        <button id="tabMusic" class="tab-btn">Music</button>
         <button id="tabBooks" class="tab-btn">Books</button>
       </nav>
     </div>
@@ -163,6 +164,32 @@
           <button id="emptyNewPlaylistBtn" class="btn-primary">Create Playlist</button>
         </div>
         <div id="playlistsList" class="scroll-list hidden"></div>
+      </div>
+
+      <!-- Live Music View (Audius & Indian Radio) -->
+      <div id="musicView" class="content-area hidden">
+        <div id="musicCategories" class="chip-row"></div>
+        <div id="musicBanner" class="banner hidden">
+          <span id="musicBannerText"></span>
+          <div class="banner-actions">
+            <button id="musicRetryBtn" class="btn-text">Retry</button>
+            <button id="musicDismissBtn" class="btn-text" aria-label="Dismiss">&times;</button>
+          </div>
+        </div>
+        <div id="musicLoading" class="empty-box hidden">
+          <div class="spinner"></div>
+          <p>Fetching live music tracks…</p>
+        </div>
+        <div id="musicErrorBox" class="empty-box hidden">
+          <h3>Could not reach live music feed</h3>
+          <p id="musicErrorMsg">Check your internet connection and retry.</p>
+          <button id="musicErrorRetryBtn" class="btn-primary">Retry</button>
+        </div>
+        <div id="musicEmptyBox" class="empty-box hidden">
+          <h3>No Matching Songs</h3>
+          <p>Try searching another song, artist, or genre.</p>
+        </div>
+        <div id="musicList" class="scroll-list hidden"></div>
       </div>
 
       <!-- Books View -->
