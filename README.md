@@ -16,8 +16,8 @@ An Android music and public-domain audiobook player built with **Jetpack Compose
   - Browse, search, and filter free DRM-free audiobooks from **LibriVox / Internet Archive** (`Popular`, `Downloaded`, `Fiction`, `Mystery`, `Science Fiction`, `Philosophy`, `History`, `Poetry`).
   - Stream chapters directly via Media3 ExoPlayer or download chapters locally for offline listening.
 
-- **⏩ Variable Playback Speed (0.25x – 2.50x)**:
-  - Preset chips (`0.5x`, `0.75x`, `1x`, `1.25x`, `1.5x`, `1.75x`, `2x`) + fine-tuned `0.05x` slider.
+- **⏩ Variable Playback Speed (0.5x – 3x)**:
+  - Preset chips and slider in `0.5x` steps (`0.5x`, `1x`, `1.5x`, `2x`, `2.5x`, `3x`).
 
 - **⏱️ Dynamic Speed-Adapted Countdown**:
   - Real-time remaining countdown adjusted by playback speed alongside speed-adapted total duration.

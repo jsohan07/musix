@@ -85,7 +85,7 @@ fun PlaybackSpeedDialog(
 ) {
     val colors = MusixTheme.colors
     val nestedSurface = dialogNestedSurfaceColor()
-    val presets = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+    val presets = listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f)
     var sliderSpeed by remember(currentSpeed) { mutableFloatStateOf(currentSpeed) }
 
     AlertDialog(
@@ -183,26 +183,27 @@ fun PlaybackSpeedDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Fine Tune (Variable)",
+                        text = "Step (0.5x)",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.secondaryText
                     )
                     Text(
-                        text = "0.25x – 2.50x",
+                        text = "0.5x – 3x",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.secondaryText
                     )
                 }
 
                 Slider(
-                    value = sliderSpeed.coerceIn(0.25f, 2.50f),
+                    value = sliderSpeed.coerceIn(0.5f, 3.0f),
                     onValueChange = { rawValue ->
-                        val stepped = Math.round(rawValue * 20f) / 20f
+                        val stepped = (Math.round(rawValue * 2f) / 2f).coerceIn(0.5f, 3.0f)
                         sliderSpeed = stepped
                         onSpeedSelected(stepped)
                     },
-                    valueRange = 0.25f..2.50f,
+                    valueRange = 0.5f..3.0f,
+                    steps = 4,
                     colors = SliderDefaults.colors(
                         thumbColor = colors.accent,
                         activeTrackColor = colors.accent,

@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 1,
-  "latestVersionName": "1.0.0",
+  "latestVersionCode": 2,
+  "latestVersionName": "1.0.1",
   "minSupportedVersionCode": 1,
-  "downloadUrl": "https://play.google.com/store/apps/details?id=com.sohanjangir.musix",
-  "releaseNotes": "Initial release of Musix."
+  "downloadUrl": "https://github.com/jsohan07/musix/releases/latest/download/app-release.apk",
+  "releaseNotes": "Playback speed now supports 0.5x to 3x in 0.5x steps."
 }

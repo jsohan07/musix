@@ -380,7 +380,7 @@ class MusicControllerManager(
     }
 
     fun setPlaybackSpeed(speed: Float) {
-        val clamped = speed.coerceIn(0.25f, 2.50f)
+        val clamped = speed.coerceIn(0.5f, 3.0f)
         controller?.setPlaybackSpeed(clamped)
         _uiState.value = _uiState.value.copy(playbackSpeed = clamped)
     }
