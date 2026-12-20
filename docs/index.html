@@ -2,116 +2,205 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Musix — Local Audio &amp; Books</title>
-  <style>
-    :root {
-      --bg: #F5F9FE;
-      --card: #FFFFFF;
-      --border: #DCE7F5;
-      --primary: #1572CD;
-      --primary-hover: #0255BE;
-      --pill-bg: #E0F1FD;
-      --text: #0B172A;
-      --muted: #546881;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #08111E;
-        --card: #101D2F;
-        --border: #223654;
-        --primary: #69AFE1;
-        --primary-hover: #2094E2;
-        --pill-bg: #0F3562;
-        --text: #EFF6FC;
-        --muted: #8FA7C4;
-      }
-    }
-    body {
-      margin: 0;
-      padding: 32px 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-    main {
-      max-width: 680px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 32px;
-    }
-    .badge {
-      display: inline-block;
-      background: var(--pill-bg);
-      color: var(--primary);
-      font-weight: 600;
-      font-size: 0.85rem;
-      padding: 4px 10px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 2rem;
-      color: var(--text);
-    }
-    p {
-      color: var(--muted);
-      margin-top: 0;
-    }
-    ul {
-      padding-left: 20px;
-      margin: 16px 0 24px;
-    }
-    li {
-      margin-bottom: 8px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    a.btn {
-      display: inline-block;
-      padding: 10px 16px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.95rem;
-      background: var(--primary);
-      color: #FFFFFF;
-    }
-    @media (prefers-color-scheme: dark) {
-      a.btn {
-        color: #08111E;
-      }
-    }
-    a.btn-secondary {
-      background: var(--pill-bg);
-      color: var(--primary);
-      border: 1px solid var(--border);
-    }
-  </style>
+  <meta name="theme-color" content="#1572CD" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Musix" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main>
-    <span class="badge">com.sohanjangir.musix</span>
-    <h1>Musix: Local Audio &amp; Books</h1>
-    <p>
-      An Android music and public-domain audiobook player built with Jetpack Compose and AndroidX Media3.
-    </p>
-    <ul>
-      <li><strong>Local Music &amp; Audiobooks:</strong> Auto-refreshes local audio files with resume bookmarks, playlists, variable playback speed (0.5x–3x), and a sleep timer.</li>
-      <li><strong>Free Public-Domain Books:</strong> Browse, search, stream, or download DRM-free audiobooks from LibriVox &amp; Internet Archive.</li>
-      <li><strong>Private by Design:</strong> Zero ads, zero analytics, and zero user accounts.</li>
-    </ul>
-    <div class="actions">
-      <a class="btn" href="./privacy-policy.html">Privacy Policy</a>
-      <a class="btn btn-secondary" href="./version.json">Release Manifest</a>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <img src="./assets/icon-192.png" alt="Musix Logo" class="brand-logo" />
+        <div>
+          <h1 class="brand-title">Musix</h1>
+          <div id="songCountLabel" class="brand-subtitle">0 songs</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="aboutBtn" class="icon-btn muted" title="About &amp; Privacy" aria-label="About and Privacy">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+        <button id="themeBtn" class="icon-btn" title="Theme: System" aria-label="Switch Theme"></button>
+        <button id="addFilesBtn" class="icon-btn" title="Add Local Audio Files" aria-label="Add Local Audio Files">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden File Input for Local Audio -->
+    <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.m4b,.wav,.ogg,.flac,.aac" multiple class="hidden" />
+
+    <!-- Context-aware Search Bar -->
+    <div class="search-wrap">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="search" class="search-input" placeholder="Search tracks, artists, albums…" autocomplete="off" />
+      <button id="clearSearchBtn" class="clear-btn hidden" aria-label="Clear search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
     </div>
-  </main>
+
+    <!-- Playback Error Banner -->
+    <div id="playbackErrorBanner" class="banner hidden">
+      <span id="playbackErrorText"></span>
+      <div class="banner-actions">
+        <button id="playbackRetryBtn" class="btn-text">Retry</button>
+        <button id="playbackDismissBtn" class="btn-text" aria-label="Dismiss">&times;</button>
+      </div>
+    </div>
+
+    <!-- Full Now Playing Hero Card -->
+    <section id="heroCard" class="hero-card">
+      <div class="hero-top">
+        <img id="heroCover" class="cover-art" alt="Album Art" />
+        <div class="hero-meta">
+          <div id="heroTitle" class="hero-title">No Song Selected</div>
+          <div id="heroSubtitle" class="hero-subtitle">Add local audio or explore free Books</div>
+          <div id="heroResume" class="resume-label hidden"></div>
+        </div>
+      </div>
+
+      <div class="badge-row">
+        <button id="queueBtn" class="badge-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h12M3 18h8"/><path d="M17 14v6l5-3-5-3z"/></svg>
+          <span id="queueLabel">Queue</span>
+        </button>
+        <button id="speedBtn" class="badge-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <span id="speedLabel">1x</span>
+        </button>
+        <button id="timerBtn" class="badge-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span id="timerLabel">Timer</span>
+        </button>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input id="seekSlider" type="range" class="range-slider" min="0" max="100" value="0" step="1" />
+        <div class="time-row">
+          <span id="elapsedLabel">00:00</span>
+          <span id="remainingLabel">-00:00</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button id="shuffleBtn" class="mode-btn" title="Shuffle" aria-label="Shuffle">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button id="prevBtn" class="icon-btn" title="Previous" aria-label="Previous">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button id="rew30Btn" class="icon-btn" title="Rewind 30s" aria-label="Rewind 30 seconds">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="15" text-anchor="middle" font-size="7" font-weight="bold" fill="currentColor" stroke="none">30</text></svg>
+        </button>
+        <button id="playPauseBtn" class="play-fab" title="Play / Pause" aria-label="Play or Pause"></button>
+        <button id="fwd30Btn" class="icon-btn" title="Forward 30s" aria-label="Forward 30 seconds">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15" text-anchor="middle" font-size="7" font-weight="bold" fill="currentColor" stroke="none">30</text></svg>
+        </button>
+        <button id="nextBtn" class="icon-btn" title="Next" aria-label="Next">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button id="repeatBtn" class="mode-btn" title="Repeat" aria-label="Repeat"></button>
+      </div>
+    </section>
+
+    <!-- Compact Mini-Player Bar (when Books/Library expanded) -->
+    <section id="compactBar" class="compact-bar hidden">
+      <img id="compactCover" class="cover-art small" alt="Cover" />
+      <div class="hero-meta">
+        <div id="compactTitle" class="hero-title"></div>
+        <div id="compactSubtitle" class="hero-subtitle"></div>
+      </div>
+      <button id="compactPlayBtn" class="play-fab compact" aria-label="Play or Pause"></button>
+      <button id="compactNextBtn" class="icon-btn" aria-label="Next">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button id="expandPlayerBtn" class="icon-btn muted" aria-label="Expand player">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </section>
+
+    <!-- Draggable Grip + Tabs -->
+    <div id="gripHeader" class="grip-wrap">
+      <div id="dragGrip" class="drag-grip" title="Expand or collapse player"><span></span></div>
+      <nav class="tab-switcher" aria-label="Library sections">
+        <button id="tabTracks" class="tab-btn active">Tracks (0)</button>
+        <button id="tabPlaylists" class="tab-btn">Playlists (0)</button>
+        <button id="tabBooks" class="tab-btn">Books</button>
+      </nav>
+    </div>
+
+    <!-- Dynamic Tab Content -->
+    <main class="content-area">
+      <!-- Tracks View -->
+      <div id="tracksView" class="content-area">
+        <div id="tracksEmpty" class="empty-box">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <h3>Add Local Audio Files</h3>
+          <p>Select MP3, M4A, M4B, or WAV files from your phone or computer. Saved locally in your browser.</p>
+          <button id="emptyAddBtn" class="btn-primary">Choose Audio Files</button>
+        </div>
+        <div id="tracksList" class="scroll-list hidden"></div>
+      </div>
+
+      <!-- Playlists View -->
+      <div id="playlistsView" class="content-area hidden">
+        <div class="section-header">
+          <h2 class="section-title">Your Playlists</h2>
+          <button id="newPlaylistBtn" class="btn-primary">+ New Playlist</button>
+        </div>
+        <div id="playlistsEmpty" class="empty-box">
+          <h3>No Playlists Yet</h3>
+          <p>Create playlists to organize audiobooks, songs, or sleep mixes.</p>
+          <button id="emptyNewPlaylistBtn" class="btn-primary">Create Playlist</button>
+        </div>
+        <div id="playlistsList" class="scroll-list hidden"></div>
+      </div>
+
+      <!-- Books View -->
+      <div id="booksView" class="content-area hidden">
+        <div id="booksCategories" class="chip-row"></div>
+        <div id="booksBanner" class="banner hidden">
+          <span id="booksBannerText"></span>
+          <div class="banner-actions">
+            <button id="booksRetryBtn" class="btn-text">Retry</button>
+            <button id="booksDismissBtn" class="btn-text" aria-label="Dismiss">&times;</button>
+          </div>
+        </div>
+        <div id="booksLoading" class="empty-box hidden">
+          <div class="spinner"></div>
+          <p>Fetching free public-domain audiobooks…</p>
+        </div>
+        <div id="booksErrorBox" class="empty-box hidden">
+          <h3>Could not reach LibriVox catalog</h3>
+          <p id="booksErrorMsg">Check your internet connection or switch to Downloaded books.</p>
+          <div class="banner-actions">
+            <button id="booksErrorRetryBtn" class="btn-primary">Retry</button>
+            <button id="booksViewDownloadedBtn" class="btn-secondary hidden">View Downloaded</button>
+          </div>
+        </div>
+        <div id="booksEmptyBox" class="empty-box hidden">
+          <h3>No Matching Audiobooks</h3>
+          <p id="booksEmptyMsg">Try another title, author, or category.</p>
+        </div>
+        <div id="booksList" class="scroll-list hidden"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalCard" class="modal-card"></div>
+  </div>
+
+  <script src="./app.js"></script>
 </body>
 </html>
