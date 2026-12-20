@@ -1,4 +1,4 @@
-const CACHE_NAME = "musix-web-v3";
+const CACHE_NAME = "musix-web-v4";
 const APP_SHELL = [
   "./",
   "./index.html",

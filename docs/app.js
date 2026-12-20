@@ -250,8 +250,13 @@
       tracks: [],
       searchQuery: "",
       category: "Trending",
+      offset: 0,
+      hasMore: false,
       isLoading: false,
-      error: null
+      isLoadingMore: false,
+      error: null,
+      fetchSeq: 0,
+      feedKey: ""
     }
   };
 
@@ -550,7 +555,7 @@
     seekToMs(posMs + deltaMs);
   }
 
-  function skipNext(auto = false) {
+  async function skipNext(auto = false) {
     if (!state.queue.length) return;
     if (state.repeatMode === "one" && auto) {
       seekToMs(0);
@@ -568,6 +573,24 @@
     const nextIdx = state.currentIndex + 1;
     if (nextIdx < state.queue.length) {
       playSong(state.queue[nextIdx], state.queue);
+    } else if (
+      state.currentSong &&
+      state.currentSong.musicFeedKey &&
+      state.currentSong.musicFeedKey === state.music.feedKey &&
+      state.music.hasMore
+    ) {
+      state.isBuffering = true;
+      renderPlayer();
+      const loadedMore = await fetchLiveMusic({ append: true });
+      state.isBuffering = false;
+      if (loadedMore && nextIdx < state.queue.length) {
+        playSong(state.queue[nextIdx], state.queue);
+      } else if (state.repeatMode === "all" && state.queue.length) {
+        playSong(state.queue[0], state.queue);
+      } else {
+        state.isPlaying = false;
+        renderPlayer();
+      }
     } else if (state.repeatMode === "all") {
       playSong(state.queue[0], state.queue);
     } else {
@@ -806,27 +829,58 @@
   }
 
   // --- Live Music Feed (Audius & Indian Radio Browser) ---
-  async function fetchLiveMusic() {
-    state.music.isLoading = true;
+  async function fetchLiveMusic(options = {}) {
+    const append = Boolean(options && options.append);
+    const category = state.music.category;
+    const query = state.music.searchQuery.trim();
+    const feedKey = `${category}::${query}`;
+
+    if (append) {
+      if (state.music.isLoading || state.music.isLoadingMore || !state.music.hasMore) {
+        return false;
+      }
+      state.music.isLoadingMore = true;
+    } else {
+      state.music.fetchSeq += 1;
+      state.music.isLoading = true;
+      state.music.isLoadingMore = false;
+      state.music.offset = 0;
+      state.music.hasMore = false;
+      if (state.music.feedKey !== feedKey) {
+        state.music.tracks = [];
+        els.musicList.scrollTop = 0;
+      }
+      state.music.feedKey = feedKey;
+    }
+
+    const seq = state.music.fetchSeq;
+    const offset = append ? state.music.offset : 0;
     state.music.error = null;
     renderMusicView();
 
-    const category = state.music.category;
-    const query = state.music.searchQuery.trim();
+    let addedCount = 0;
 
     try {
+      let rawCount = 0;
+      let pageSize = 25;
+      let mapped = [];
+
       if (category === "Indian Radio") {
+        pageSize = 30;
         let url =
-          "https://de1.api.radio-browser.info/json/stations/search?countrycode=IN&hidebroken=true&order=votes&reverse=true&limit=40";
+          `https://de1.api.radio-browser.info/json/stations/search?countrycode=IN&hidebroken=true&order=votes&reverse=true&limit=${pageSize}&offset=${offset}`;
         if (query) {
           url += `&name=${encodeURIComponent(query)}`;
         }
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const stations = await res.json();
+        const stations = (await res.json()) || [];
+        if (seq !== state.music.fetchSeq) return false;
+
+        rawCount = stations.length;
         const playableCodecs = new Set(["MP3", "AAC", "AAC+", "OGG"]);
 
-        state.music.tracks = (stations || [])
+        mapped = stations
           .filter((s) => {
             const stream = String(s.url_resolved || "");
             const codec = String(s.codec || "").toUpperCase();
@@ -842,10 +896,12 @@
             streamUrl: s.url_resolved,
             isRemoteStream: true,
             isLiveStream: true,
+            musicFeedKey: feedKey,
             playCount: Number(s.clickcount || 0),
             genre: "Indian Radio"
           }));
       } else {
+        pageSize = 25;
         const searchMap = {
           Bollywood: "bollywood",
           Hindi: "hindi",
@@ -864,21 +920,24 @@
           const combined = searchMap[category] && !query.toLowerCase().includes(searchMap[category])
             ? `${searchMap[category]} ${query}`
             : query;
-          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(combined)}&app_name=Musix&limit=25`;
+          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(combined)}&app_name=Musix&limit=${pageSize}&offset=${offset}`;
         } else if (searchMap[category]) {
-          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(searchMap[category])}&app_name=Musix&limit=25`;
+          url = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(searchMap[category])}&app_name=Musix&limit=${pageSize}&offset=${offset}`;
         } else if (genreMap[category]) {
-          url = `https://api.audius.co/v1/tracks/trending?genre=${encodeURIComponent(genreMap[category])}&app_name=Musix&limit=25`;
+          url = `https://api.audius.co/v1/tracks/trending?genre=${encodeURIComponent(genreMap[category])}&app_name=Musix&limit=${pageSize}&offset=${offset}`;
         } else {
-          url = "https://api.audius.co/v1/tracks/trending?app_name=Musix&limit=25";
+          url = `https://api.audius.co/v1/tracks/trending?app_name=Musix&limit=${pageSize}&offset=${offset}`;
         }
 
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = await res.json();
-        const items = body.data || [];
+        if (seq !== state.music.fetchSeq) return false;
 
-        state.music.tracks = items
+        const items = body.data || [];
+        rawCount = items.length;
+
+        mapped = items
           .filter((t) => t && t.id && t.is_streamable !== false)
           .map((t) => {
             const art = t.artwork || {};
@@ -892,20 +951,51 @@
               streamUrl: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=Musix`,
               isRemoteStream: true,
               isLiveStream: false,
+              musicFeedKey: feedKey,
               playCount: Number(t.play_count || 0),
               genre: t.genre || category
             };
           });
       }
+
+      if (append) {
+        const seen = new Set(state.music.tracks.map((t) => t.id));
+        const fresh = mapped.filter((t) => !seen.has(t.id));
+        state.music.tracks = [...state.music.tracks, ...fresh];
+        addedCount = fresh.length;
+
+        if (
+          fresh.length &&
+          state.currentSong &&
+          state.currentSong.musicFeedKey === feedKey
+        ) {
+          const queueIds = new Set(state.queue.map((t) => t.id));
+          const freshForQueue = fresh.filter((t) => !queueIds.has(t.id));
+          if (freshForQueue.length) {
+            state.queue = [...state.queue, ...freshForQueue];
+            renderPlayer();
+          }
+        }
+      } else {
+        state.music.tracks = mapped;
+        addedCount = mapped.length;
+      }
+
+      state.music.offset = offset + rawCount;
+      state.music.hasMore = rawCount >= pageSize;
       state.music.isLoading = false;
+      state.music.isLoadingMore = false;
       state.music.error = null;
     } catch {
+      if (seq !== state.music.fetchSeq) return false;
       state.music.isLoading = false;
+      state.music.isLoadingMore = false;
       state.music.error = navigator.onLine
         ? "Unable to load live songs right now. Please try again."
         : "You appear to be offline. Connect to the internet to stream live music.";
     }
     renderMusicView();
+    return addedCount > 0;
   }
 
   // --- LibriVox / Internet Archive Books ---
@@ -1272,6 +1362,7 @@
     els.musicList.classList.toggle("hidden", tracks.length === 0);
     if (!tracks.length) return;
 
+    const prevScrollTop = els.musicList.scrollTop;
     els.musicList.innerHTML = "";
     tracks.forEach((song) => {
       const isCurrent = state.currentSong && state.currentSong.id === song.id;
@@ -1293,13 +1384,28 @@
       els.musicList.appendChild(card);
     });
 
+    const footer = document.createElement("div");
+    footer.className = "list-footer";
+    if (state.music.isLoadingMore) {
+      footer.innerHTML = `<div class="load-more-status"><div class="spinner small"></div><span>Loading more songs…</span></div>`;
+    } else if (state.music.hasMore) {
+      const moreBtn = document.createElement("button");
+      moreBtn.className = "btn-secondary";
+      moreBtn.textContent = "Load More Songs";
+      moreBtn.addEventListener("click", () => fetchLiveMusic({ append: true }));
+      footer.appendChild(moreBtn);
+    }
+
     const attr = document.createElement("div");
     attr.className = "attribution";
     attr.textContent =
       state.music.category === "Indian Radio"
-        ? "Live Indian radio streams via Radio Browser"
-        : "Free live music powered by Audius";
-    els.musicList.appendChild(attr);
+        ? `Showing ${tracks.length} Indian radio streams via Radio Browser`
+        : `Showing ${tracks.length} tracks • Powered by Audius`;
+    footer.appendChild(attr);
+    els.musicList.appendChild(footer);
+
+    els.musicList.scrollTop = prevScrollTop;
   }
 
   function renderTracksView() {
@@ -2097,12 +2203,20 @@
   els.newPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());
   els.emptyNewPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());
 
-  els.musicRetryBtn.addEventListener("click", fetchLiveMusic);
-  els.musicErrorRetryBtn.addEventListener("click", fetchLiveMusic);
+  els.musicRetryBtn.addEventListener("click", () => fetchLiveMusic({ append: Boolean(state.music.tracks.length && state.music.hasMore) }));
+  els.musicErrorRetryBtn.addEventListener("click", () => fetchLiveMusic({ append: false }));
   els.musicDismissBtn.addEventListener("click", () => {
     state.music.error = null;
     renderMusicView();
   });
+  els.musicList.addEventListener("scroll", () => {
+    if (state.activeTab !== "tracks" || state.tracksMode !== "live") return;
+    if (state.music.isLoading || state.music.isLoadingMore || !state.music.hasMore || state.music.error) return;
+    const { scrollTop, clientHeight, scrollHeight } = els.musicList;
+    if (scrollTop + clientHeight >= scrollHeight - 160) {
+      fetchLiveMusic({ append: true });
+    }
+  }, { passive: true });
 
   els.booksRetryBtn.addEventListener("click", fetchExploreBooks);
   els.booksErrorRetryBtn.addEventListener("click", fetchExploreBooks);

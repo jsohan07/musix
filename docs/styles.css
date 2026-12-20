@@ -849,6 +849,23 @@ button, input {
   border-color: var(--accent);
 }
 
+.list-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 4px;
+  flex-shrink: 0;
+}
+
+.load-more-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .hidden {
   display: none !important;
 }
