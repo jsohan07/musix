@@ -686,13 +686,15 @@ button, input {
 /* Empty & Loading */
 .empty-box {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px 16px;
-  gap: 8px;
+  padding: 14px 16px;
+  gap: 6px;
 }
 
 .empty-box h3 {
