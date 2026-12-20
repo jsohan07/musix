@@ -208,6 +208,7 @@
   const state = {
     themeMode: localStorage.getItem(STORAGE.THEME) || "system",
     activeTab: "tracks",
+    tracksMode: "local", // local | live
     isLibraryExpanded: false,
     searchQuery: "",
     tracks: [],
@@ -300,9 +301,13 @@
     dragGrip: $("dragGrip"),
     tabTracks: $("tabTracks"),
     tabPlaylists: $("tabPlaylists"),
-    tabMusic: $("tabMusic"),
     tabBooks: $("tabBooks"),
     tracksView: $("tracksView"),
+    modeLocalBtn: $("modeLocalBtn"),
+    modeLiveBtn: $("modeLiveBtn"),
+    tracksSourceActionBtn: $("tracksSourceActionBtn"),
+    localTracksPane: $("localTracksPane"),
+    liveMusicPane: $("liveMusicPane"),
     tracksEmpty: $("tracksEmpty"),
     tracksList: $("tracksList"),
     emptyAddBtn: $("emptyAddBtn"),
@@ -311,7 +316,6 @@
     emptyNewPlaylistBtn: $("emptyNewPlaylistBtn"),
     playlistsEmpty: $("playlistsEmpty"),
     playlistsList: $("playlistsList"),
-    musicView: $("musicView"),
     musicCategories: $("musicCategories"),
     musicBanner: $("musicBanner"),
     musicBannerText: $("musicBannerText"),
@@ -1113,6 +1117,7 @@
     const n = state.tracks.length;
     els.songCountLabel.textContent = n === 1 ? "1 song" : `${n} songs`;
     els.tabTracks.textContent = n > 0 ? `Tracks (${n})` : "Tracks";
+    els.modeLocalBtn.textContent = n > 0 ? `Local (${n})` : "Local";
     els.tabPlaylists.textContent = state.playlists.length > 0 ? `Playlists (${state.playlists.length})` : "Playlists";
   }
 
@@ -1167,7 +1172,7 @@
     els.heroTitle.textContent = song ? song.title : "No Song Selected";
     els.heroSubtitle.textContent = song
       ? `${song.artist || "Unknown Artist"} • ${song.album || "Musix"}`
-      : "Add local audio or explore free Books";
+      : "Add local audio or switch Tracks to Live";
 
     const saved = song ? state.savedPositions[song.id] || 0 : 0;
     if (song && !state.isPlaying && saved > 3000) {
@@ -1201,26 +1206,39 @@
   function renderActiveView() {
     els.tabTracks.classList.toggle("active", state.activeTab === "tracks");
     els.tabPlaylists.classList.toggle("active", state.activeTab === "playlists");
-    els.tabMusic.classList.toggle("active", state.activeTab === "music");
     els.tabBooks.classList.toggle("active", state.activeTab === "books");
 
     els.tracksView.classList.toggle("hidden", state.activeTab !== "tracks");
     els.playlistsView.classList.toggle("hidden", state.activeTab !== "playlists");
-    els.musicView.classList.toggle("hidden", state.activeTab !== "music");
     els.booksView.classList.toggle("hidden", state.activeTab !== "books");
+
+    const isLiveTracks = state.activeTab === "tracks" && state.tracksMode === "live";
+    if (state.activeTab === "tracks") {
+      els.modeLocalBtn.classList.toggle("active", state.tracksMode === "local");
+      els.modeLocalBtn.setAttribute("aria-selected", String(state.tracksMode === "local"));
+      els.modeLiveBtn.classList.toggle("active", state.tracksMode === "live");
+      els.modeLiveBtn.setAttribute("aria-selected", String(state.tracksMode === "live"));
+      els.localTracksPane.classList.toggle("hidden", state.tracksMode !== "local");
+      els.liveMusicPane.classList.toggle("hidden", state.tracksMode !== "live");
+      els.tracksSourceActionBtn.textContent = state.tracksMode === "live" ? "↻ Refresh" : "+ Add Files";
+    }
 
     if (state.activeTab === "books") {
       els.searchInput.placeholder = "Search free audiobooks, authors…";
-    } else if (state.activeTab === "music") {
+    } else if (isLiveTracks) {
       els.searchInput.placeholder = "Search live songs, artists, Hindi, Punjabi…";
     } else {
       els.searchInput.placeholder = "Search tracks, artists, albums…";
     }
 
-    if (state.activeTab === "tracks") renderTracksView();
-    else if (state.activeTab === "playlists") renderPlaylistsView();
-    else if (state.activeTab === "music") renderMusicView();
-    else renderBooksView();
+    if (state.activeTab === "tracks") {
+      if (state.tracksMode === "live") renderMusicView();
+      else renderTracksView();
+    } else if (state.activeTab === "playlists") {
+      renderPlaylistsView();
+    } else {
+      renderBooksView();
+    }
   }
 
   function renderMusicView() {
@@ -1926,7 +1944,7 @@
       } else {
         renderBooksView();
       }
-    } else if (state.activeTab === "music") {
+    } else if (state.activeTab === "tracks" && state.tracksMode === "live") {
       state.music.searchQuery = val;
       clearTimeout(musicDebounceId);
       musicDebounceId = setTimeout(fetchLiveMusic, 400);
@@ -1943,7 +1961,7 @@
     if (state.activeTab === "books") {
       state.explore.searchQuery = "";
       fetchExploreBooks();
-    } else if (state.activeTab === "music") {
+    } else if (state.activeTab === "tracks" && state.tracksMode === "live") {
       state.music.searchQuery = "";
       fetchLiveMusic();
     } else {
@@ -2025,30 +2043,56 @@
     }
   }, { passive: true });
 
-  function switchTab(tab) {
-    state.activeTab = tab;
-    state.isLibraryExpanded = tab === "books" || tab === "music";
-    if (tab === "books") {
+  function syncSearchForView() {
+    if (state.activeTab === "books") {
       els.searchInput.value = state.explore.searchQuery;
-    } else if (tab === "music") {
+    } else if (state.activeTab === "tracks" && state.tracksMode === "live") {
       els.searchInput.value = state.music.searchQuery;
     } else {
       els.searchInput.value = state.searchQuery;
     }
     els.clearSearchBtn.classList.toggle("hidden", !els.searchInput.value);
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    state.isLibraryExpanded = tab === "books" || (tab === "tracks" && state.tracksMode === "live");
+    syncSearchForView();
     renderPlayer();
     renderActiveView();
     if (tab === "books" && !state.explore.books.length && !state.explore.isLoading) {
       fetchExploreBooks();
-    } else if (tab === "music" && !state.music.tracks.length && !state.music.isLoading) {
+    } else if (tab === "tracks" && state.tracksMode === "live" && !state.music.tracks.length && !state.music.isLoading) {
+      fetchLiveMusic();
+    }
+  }
+
+  function switchTracksMode(mode) {
+    if (state.tracksMode === mode && state.activeTab === "tracks") return;
+    state.activeTab = "tracks";
+    state.tracksMode = mode;
+    state.isLibraryExpanded = mode === "live";
+    syncSearchForView();
+    renderPlayer();
+    renderActiveView();
+    if (mode === "live" && !state.music.tracks.length && !state.music.isLoading) {
       fetchLiveMusic();
     }
   }
 
   els.tabTracks.addEventListener("click", () => switchTab("tracks"));
   els.tabPlaylists.addEventListener("click", () => switchTab("playlists"));
-  els.tabMusic.addEventListener("click", () => switchTab("music"));
   els.tabBooks.addEventListener("click", () => switchTab("books"));
+
+  els.modeLocalBtn.addEventListener("click", () => switchTracksMode("local"));
+  els.modeLiveBtn.addEventListener("click", () => switchTracksMode("live"));
+  els.tracksSourceActionBtn.addEventListener("click", () => {
+    if (state.tracksMode === "live") {
+      fetchLiveMusic();
+    } else {
+      els.fileInput.click();
+    }
+  });
 
   els.newPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());
   els.emptyNewPlaylistBtn.addEventListener("click", () => openCreatePlaylistModal());

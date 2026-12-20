@@ -63,7 +63,7 @@
         <img id="heroCover" class="cover-art" alt="Album Art" />
         <div class="hero-meta">
           <div id="heroTitle" class="hero-title">No Song Selected</div>
-          <div id="heroSubtitle" class="hero-subtitle">Add local audio or explore free Books</div>
+          <div id="heroSubtitle" class="hero-subtitle">Add local audio or switch Tracks to Live</div>
           <div id="heroResume" class="resume-label hidden"></div>
         </div>
       </div>
@@ -134,22 +134,56 @@
       <nav class="tab-switcher" aria-label="Library sections">
         <button id="tabTracks" class="tab-btn active">Tracks</button>
         <button id="tabPlaylists" class="tab-btn">Playlists</button>
-        <button id="tabMusic" class="tab-btn">Music</button>
         <button id="tabBooks" class="tab-btn">Books</button>
       </nav>
     </div>
 
     <!-- Dynamic Tab Content -->
     <main class="content-area">
-      <!-- Tracks View -->
+      <!-- Tracks View (Local <-> Live Music Toggle) -->
       <div id="tracksView" class="content-area">
-        <div id="tracksEmpty" class="empty-box">
-          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <h3>Add Local Audio Files</h3>
-          <p>Select MP3, M4A, M4B, or WAV files from your phone or computer. Saved locally in your browser.</p>
-          <button id="emptyAddBtn" class="btn-primary">Choose Audio Files</button>
+        <div class="source-bar">
+          <div class="source-toggle" role="tablist" aria-label="Music source">
+            <button id="modeLocalBtn" class="source-btn active" role="tab" aria-selected="true">Local</button>
+            <button id="modeLiveBtn" class="source-btn" role="tab" aria-selected="false">Live</button>
+          </div>
+          <button id="tracksSourceActionBtn" class="btn-text source-action">+ Add Files</button>
         </div>
-        <div id="tracksList" class="scroll-list hidden"></div>
+
+        <div id="localTracksPane" class="content-area">
+          <div id="tracksEmpty" class="empty-box">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <h3>Add Local Audio Files</h3>
+            <p>Select MP3, M4A, M4B, or WAV files from your phone or computer. Saved locally in your browser.</p>
+            <button id="emptyAddBtn" class="btn-primary">Choose Audio Files</button>
+          </div>
+          <div id="tracksList" class="scroll-list hidden"></div>
+        </div>
+
+        <div id="liveMusicPane" class="content-area hidden">
+          <div id="musicCategories" class="chip-row"></div>
+          <div id="musicBanner" class="banner hidden">
+            <span id="musicBannerText"></span>
+            <div class="banner-actions">
+              <button id="musicRetryBtn" class="btn-text">Retry</button>
+              <button id="musicDismissBtn" class="btn-text" aria-label="Dismiss">&times;</button>
+            </div>
+          </div>
+          <div id="musicLoading" class="empty-box hidden">
+            <div class="spinner"></div>
+            <p>Fetching live music tracks…</p>
+          </div>
+          <div id="musicErrorBox" class="empty-box hidden">
+            <h3>Could not reach live music feed</h3>
+            <p id="musicErrorMsg">Check your internet connection and retry.</p>
+            <button id="musicErrorRetryBtn" class="btn-primary">Retry</button>
+          </div>
+          <div id="musicEmptyBox" class="empty-box hidden">
+            <h3>No Matching Songs</h3>
+            <p>Try searching another song, artist, or genre.</p>
+          </div>
+          <div id="musicList" class="scroll-list hidden"></div>
+        </div>
       </div>
 
       <!-- Playlists View -->
@@ -164,32 +198,6 @@
           <button id="emptyNewPlaylistBtn" class="btn-primary">Create Playlist</button>
         </div>
         <div id="playlistsList" class="scroll-list hidden"></div>
-      </div>
-
-      <!-- Live Music View (Audius & Indian Radio) -->
-      <div id="musicView" class="content-area hidden">
-        <div id="musicCategories" class="chip-row"></div>
-        <div id="musicBanner" class="banner hidden">
-          <span id="musicBannerText"></span>
-          <div class="banner-actions">
-            <button id="musicRetryBtn" class="btn-text">Retry</button>
-            <button id="musicDismissBtn" class="btn-text" aria-label="Dismiss">&times;</button>
-          </div>
-        </div>
-        <div id="musicLoading" class="empty-box hidden">
-          <div class="spinner"></div>
-          <p>Fetching live music tracks…</p>
-        </div>
-        <div id="musicErrorBox" class="empty-box hidden">
-          <h3>Could not reach live music feed</h3>
-          <p id="musicErrorMsg">Check your internet connection and retry.</p>
-          <button id="musicErrorRetryBtn" class="btn-primary">Retry</button>
-        </div>
-        <div id="musicEmptyBox" class="empty-box hidden">
-          <h3>No Matching Songs</h3>
-          <p>Try searching another song, artist, or genre.</p>
-        </div>
-        <div id="musicList" class="scroll-list hidden"></div>
       </div>
 
       <!-- Books View -->

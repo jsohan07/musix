@@ -445,7 +445,7 @@ button, input {
 
 .tab-switcher {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
@@ -456,9 +456,9 @@ button, input {
 .tab-btn {
   border: none;
   background: transparent;
-  padding: 8px 4px;
+  padding: 9px 8px;
   border-radius: 9px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-secondary);
   cursor: pointer;
@@ -470,6 +470,49 @@ button, input {
 .tab-btn.active {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* Local / Live Music Source Toggle */
+.source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.source-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--nested);
+  border: 1px solid var(--border);
+}
+
+.source-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.source-btn.active {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(11, 23, 42, 0.08);
+}
+
+.source-action {
+  padding: 4px 6px;
+  font-size: 0.8rem;
 }
 
 /* Scrollable Library Area */
